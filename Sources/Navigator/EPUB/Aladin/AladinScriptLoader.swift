@@ -47,13 +47,22 @@ public enum AladinScriptLoader {
 
     /// 백그라운드 페이지 계산 JS (evaluateJavaScript용)
     /// BackgroundPageCalculator에서 챕터별 호출.
-    /// 소스: Scripts/src/aladin/bg-page-calc.js (참고용, 번들 미포함)
+    /// 소스: Scripts/src/aladin/bg-page-calc.js
     public static let bgPageCalcScript = """
     (function() {
-        var pw = window.innerWidth;
-        if (pw <= 0) pw = document.documentElement.clientWidth;
-        var sw = document.scrollingElement.scrollWidth;
-        var tp = Math.max(Math.round(sw / pw), 1);
+        var root = document.scrollingElement;
+        var isVerticalScroll = (root.scrollWidth <= window.innerWidth + 1);
+        var tp, sw, pw;
+        if (isVerticalScroll) {
+            pw = window.innerHeight;
+            if (pw <= 0) pw = document.documentElement.clientHeight;
+            sw = root.scrollHeight;
+        } else {
+            pw = window.innerWidth;
+            if (pw <= 0) pw = document.documentElement.clientWidth;
+            sw = root.scrollWidth;
+        }
+        tp = Math.max(Math.ceil(sw / pw), 1);
         webkit.messageHandlers.bgPageCalc.postMessage({
             totalPages: tp, scrollWidth: sw, pageWidth: pw
         });

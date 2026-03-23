@@ -38,6 +38,7 @@ public struct EPUBSettings: ConfigurableSettings {
     public var typeScale: Double?
     public var verticalText: Bool
     public var wordSpacing: Double?
+    public var scrollChapterNavigations: [ScrollChapterNavigation]
 
     public var effectiveBackgroundColor: Color {
         backgroundColor ?? theme.backgroundColor
@@ -72,7 +73,8 @@ public struct EPUBSettings: ConfigurableSettings {
         theme: Theme,
         typeScale: Double?,
         verticalText: Bool,
-        wordSpacing: Double?
+        wordSpacing: Double?,
+        scrollChapterNavigations: [ScrollChapterNavigation]
     ) {
         self.backgroundColor = backgroundColor
         self.columnCount = columnCount
@@ -101,6 +103,7 @@ public struct EPUBSettings: ConfigurableSettings {
         self.typeScale = typeScale
         self.verticalText = verticalText
         self.wordSpacing = wordSpacing
+        self.scrollChapterNavigations = scrollChapterNavigations
         cssLayout = CSSLayout(verticalText: verticalText, language: language, readingProgression: readingProgression)
     }
 
@@ -194,7 +197,10 @@ public struct EPUBSettings: ConfigurableSettings {
                 ?? defaults.typeScale,
             verticalText: verticalText,
             wordSpacing: preferences.wordSpacing
-                ?? defaults.wordSpacing
+                ?? defaults.wordSpacing,
+            scrollChapterNavigations: preferences.scrollChapterNavigations
+                ?? defaults.scrollChapterNavigations
+                ?? []
         )
     }
 }
@@ -228,6 +234,7 @@ public struct EPUBDefaults {
     public var textNormalization: Bool?
     public var typeScale: Double?
     public var wordSpacing: Double?
+    public var scrollChapterNavigations: [ScrollChapterNavigation]?
 
     public init(
         columnCount: ColumnCount? = nil,
@@ -251,7 +258,8 @@ public struct EPUBDefaults {
         textAlign: TextAlignment? = nil,
         textNormalization: Bool? = nil,
         typeScale: Double? = nil,
-        wordSpacing: Double? = nil
+        wordSpacing: Double? = nil,
+        scrollChapterNavigations: [ScrollChapterNavigation]? = nil
     ) {
         self.columnCount = columnCount
         self.fit = fit
@@ -275,6 +283,7 @@ public struct EPUBDefaults {
         self.textNormalization = textNormalization
         self.typeScale = typeScale
         self.wordSpacing = wordSpacing
+        self.scrollChapterNavigations = scrollChapterNavigations
     }
 }
 

@@ -109,6 +109,20 @@ public enum ColumnCount: String, Codable, Hashable {
     case two = "2"
 }
 
+/// Method for navigating between chapters in vertical scroll mode.
+///
+/// Multiple methods can be combined in an array. An empty array disables
+/// all automatic chapter navigation while scrolling.
+public enum ScrollChapterNavigation: String, Codable, Hashable {
+    /// Scrolling beyond the chapter boundary by a threshold triggers
+    /// navigation to the previous/next chapter.
+    case overscroll
+    /// Tapping the edge zones of the screen triggers chapter navigation.
+    case tap
+    /// Horizontal swipe gesture triggers chapter navigation.
+    case swipe
+}
+
 /// Filter used to render images in a reflowable document.
 public enum ImageFilter: String, Codable, Hashable {
     case darken

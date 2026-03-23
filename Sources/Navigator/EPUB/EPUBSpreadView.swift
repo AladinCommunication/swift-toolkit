@@ -41,6 +41,9 @@ protocol EPUBSpreadViewDelegate: AnyObject {
 
     /// Called when WKWebview terminates
     func spreadViewDidTerminate()
+
+    /// Called when the spread view requests chapter navigation (e.g., overscroll).
+    func spreadView(_ spreadView: EPUBSpreadView, didRequestChapterNavigation direction: EPUBSpreadView.Direction)
 }
 
 class EPUBSpreadView: UIView, Loggable, PageView {
@@ -563,6 +566,10 @@ extension EPUBSpreadView: UIScrollViewDelegate {
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        // Do not remove, overridden in subclasses.
+    }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
         // Do not remove, overridden in subclasses.
     }
 }

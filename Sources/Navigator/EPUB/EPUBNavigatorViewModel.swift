@@ -250,6 +250,7 @@ final class EPUBNavigatorViewModel: Loggable {
     var verticalText: Bool { settings.verticalText }
     var spread: Spread { settings.spread }
     var offsetFirstPage: Bool? { settings.offsetFirstPage }
+    var scrollChapterNavigations: [ScrollChapterNavigation] { settings.scrollChapterNavigations }
 
     // MARK: Spread
 

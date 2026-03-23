@@ -517,21 +517,36 @@ open class EPUBNavigatorViewController: InputObservableViewController,
             return true
         }
 
-        let isRTL = (viewModel.readingProgression == .rtl)
-        let delta = isRTL ? -1 : 1
-        let moved: Bool = await {
-            switch direction {
-            case .left:
-                let location: PageLocation = isRTL ? .start : .end
-                return await paginationView.goToIndex(currentSpreadIndex - delta, location: location, options: options)
-            case .right:
-                let location: PageLocation = isRTL ? .end : .start
-                return await paginationView.goToIndex(currentSpreadIndex + delta, location: location, options: options)
-            }
-        }()
+        // In scroll mode, chapter navigation via tap/keyboard requires .tap to be enabled.
+        // Accessibility scroll always bypasses this check.
+        if viewModel.scroll, !viewModel.scrollChapterNavigations.contains(.tap),
+           !isAccessibilityScrollInProgress {
+            on(.moved)
+            return false
+        }
 
+        let moved = await navigateToAdjacentChapter(direction: direction, options: options)
         on(.moved)
         return moved
+    }
+
+    /// Navigates to the adjacent chapter in the given direction.
+    @discardableResult
+    private func navigateToAdjacentChapter(
+        direction: EPUBSpreadView.Direction,
+        options: NavigatorGoOptions = NavigatorGoOptions()
+    ) async -> Bool {
+        guard let paginationView = paginationView else { return false }
+        let isRTL = (viewModel.readingProgression == .rtl)
+        let delta = isRTL ? -1 : 1
+        switch direction {
+        case .left:
+            let location: PageLocation = isRTL ? .start : .end
+            return await paginationView.goToIndex(currentSpreadIndex - delta, location: location, options: options)
+        case .right:
+            let location: PageLocation = isRTL ? .end : .start
+            return await paginationView.goToIndex(currentSpreadIndex + delta, location: location, options: options)
+        }
     }
 
     // MARK: - Pagination and spreads
@@ -644,7 +659,15 @@ open class EPUBNavigatorViewController: InputObservableViewController,
     // MARK: - Navigator
 
     private var isPaginationViewScrollingEnabled: Bool {
-        !(config.disablePageTurnsWhileScrolling && settings.scroll)
+        if settings.scroll {
+            // Respect legacy config for backward compatibility.
+            if config.disablePageTurnsWhileScrolling {
+                return false
+            }
+            // Scroll mode: require .swipe to enable horizontal swipe between chapters.
+            return settings.scrollChapterNavigations.contains(.swipe)
+        }
+        return true
     }
 
     public var presentation: VisualNavigatorPresentation {
@@ -954,6 +977,9 @@ open class EPUBNavigatorViewController: InputObservableViewController,
 
     // MARK: - UIAccessibilityAction
 
+    /// Flag to bypass `.tap` guard in `go(to:)` during accessibility scroll.
+    private var isAccessibilityScrollInProgress = false
+
     override open func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
         guard !super.accessibilityScroll(direction) else {
             return true
@@ -962,6 +988,8 @@ open class EPUBNavigatorViewController: InputObservableViewController,
         let options = NavigatorGoOptions(animated: false)
 
         Task {
+            isAccessibilityScrollInProgress = true
+            defer { isAccessibilityScrollInProgress = false }
             switch direction {
             case .right:
                 await goLeft(options: options)
@@ -1256,6 +1284,16 @@ extension EPUBNavigatorViewController: EPUBSpreadViewDelegate {
 
     func spreadViewDidTerminate() {
         reloadSpreads()
+    }
+
+    func spreadView(_ spreadView: EPUBSpreadView, didRequestChapterNavigation direction: EPUBSpreadView.Direction) {
+        Task { @MainActor in
+            await navigateToAdjacentChapter(direction: direction)
+
+            if let reflowable = spreadView as? EPUBReflowableSpreadView {
+                reflowable.resetOverscrollState()
+            }
+        }
     }
 }
 

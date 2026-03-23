@@ -107,6 +107,12 @@ public struct EPUBPreferences: ConfigurablePreferences {
     /// Space between words.
     public var wordSpacing: Double?
 
+    /// Methods for navigating between chapters in vertical scroll mode.
+    ///
+    /// Multiple methods can be combined. An empty array disables all
+    /// automatic chapter navigation while scrolling.
+    public var scrollChapterNavigations: [ScrollChapterNavigation]?
+
     public init(
         backgroundColor: Color? = nil,
         columnCount: ColumnCount? = nil,
@@ -134,7 +140,8 @@ public struct EPUBPreferences: ConfigurablePreferences {
         theme: Theme? = nil,
         typeScale: Double? = nil,
         verticalText: Bool? = nil,
-        wordSpacing: Double? = nil
+        wordSpacing: Double? = nil,
+        scrollChapterNavigations: [ScrollChapterNavigation]? = nil
     ) {
         self.backgroundColor = backgroundColor
         self.columnCount = columnCount
@@ -163,6 +170,7 @@ public struct EPUBPreferences: ConfigurablePreferences {
         self.typeScale = typeScale.map { max($0, 0) }
         self.verticalText = verticalText
         self.wordSpacing = wordSpacing.map { max($0, 0) }
+        self.scrollChapterNavigations = scrollChapterNavigations
     }
 
     public func merging(_ other: EPUBPreferences) -> EPUBPreferences {
@@ -193,7 +201,8 @@ public struct EPUBPreferences: ConfigurablePreferences {
             theme: other.theme ?? theme,
             typeScale: other.typeScale ?? typeScale,
             verticalText: other.verticalText ?? verticalText,
-            wordSpacing: other.wordSpacing ?? wordSpacing
+            wordSpacing: other.wordSpacing ?? wordSpacing,
+            scrollChapterNavigations: other.scrollChapterNavigations ?? scrollChapterNavigations
         )
     }
 

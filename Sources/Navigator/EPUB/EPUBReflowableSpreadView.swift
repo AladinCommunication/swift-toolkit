@@ -36,6 +36,8 @@ final class EPUBReflowableSpreadView: EPUBSpreadView {
     override func clear() {
         super.clear()
 
+        isOverscrollNavigating = false
+
         // Clean up go to continuations.
         for continuation in goToContinuations {
             continuation.resume()
@@ -46,12 +48,7 @@ final class EPUBReflowableSpreadView: EPUBSpreadView {
     override func setupWebView() {
         super.setupWebView()
 
-        scrollView.bounces = false
-        // Since iOS 16, the default value of alwaysBounceX seems to be true
-        // for web views.
-        scrollView.alwaysBounceVertical = false
-        scrollView.alwaysBounceHorizontal = false
-
+        updateScrollBounce()
         scrollView.isPagingEnabled = !viewModel.scroll
 
         webView.translatesAutoresizingMaskIntoConstraints = false
@@ -90,8 +87,26 @@ final class EPUBReflowableSpreadView: EPUBSpreadView {
 
         // Disables paginated mode if scroll is on.
         scrollView.isPagingEnabled = !viewModel.scroll
+        updateScrollBounce()
 
         updateContentInset()
+    }
+
+    // MARK: - Overscroll Chapter Navigation
+
+    private let overscrollThreshold: CGFloat = 70
+    private var isOverscrollNavigating = false
+
+    private func updateScrollBounce() {
+        let enableBounce = viewModel.scroll
+            && viewModel.scrollChapterNavigations.contains(.overscroll)
+        scrollView.bounces = enableBounce
+        scrollView.alwaysBounceVertical = enableBounce
+        scrollView.alwaysBounceHorizontal = false
+    }
+
+    func resetOverscrollState() {
+        isOverscrollNavigating = false
     }
 
     private func updateContentInset() {
@@ -143,6 +158,7 @@ final class EPUBReflowableSpreadView: EPUBSpreadView {
     }
 
     override func spreadDidLoad() async {
+        isOverscrollNavigating = false
         let link = spread.first.link
         if let linkJSON = serializeJSONString(link.json) {
             await evaluateScript("readium.link = \(linkJSON);")
@@ -380,5 +396,27 @@ final class EPUBReflowableSpreadView: EPUBSpreadView {
     override func scrollViewDidScroll(_ scrollView: UIScrollView) {
         super.scrollViewDidScroll(scrollView)
         setNeedsNotifyPagesDidChange()
+    }
+
+    override func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        super.scrollViewDidEndDragging(scrollView, willDecelerate: decelerate)
+
+        guard viewModel.scroll,
+              viewModel.scrollChapterNavigations.contains(.overscroll),
+              !isOverscrollNavigating
+        else { return }
+
+        let offsetY = scrollView.contentOffset.y
+        let insetTop = scrollView.contentInset.top
+        let insetBottom = scrollView.contentInset.bottom
+        let maxOffsetY = scrollView.contentSize.height - scrollView.bounds.height + insetBottom
+
+        if offsetY < -(insetTop + overscrollThreshold) {
+            isOverscrollNavigating = true
+            delegate?.spreadView(self, didRequestChapterNavigation: .left)
+        } else if maxOffsetY > 0, offsetY > maxOffsetY + overscrollThreshold {
+            isOverscrollNavigating = true
+            delegate?.spreadView(self, didRequestChapterNavigation: .right)
+        }
     }
 }
