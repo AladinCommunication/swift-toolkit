@@ -26,7 +26,15 @@
     sw = root.scrollWidth;
   }
 
-  tp = Math.max(Math.ceil(sw / pw), 1);
+  // 모드별 분기: 세로=0.01 오차 버림, 가로=1/4 remainder 규칙
+  var raw = sw / pw;
+  if (isVerticalScroll) {
+    tp = (raw - Math.floor(raw) < 0.01) ? Math.floor(raw) : Math.ceil(raw);
+  } else {
+    var base = Math.floor(raw);
+    tp = (raw - base >= 0.25) ? base + 1 : base;
+  }
+  tp = Math.max(tp, 1);
 
   webkit.messageHandlers.bgPageCalc.postMessage({
     totalPages: tp,

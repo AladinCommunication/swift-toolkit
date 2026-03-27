@@ -24,18 +24,28 @@
       if (viewportHeight <= 0) return;
       var totalHeight = root.scrollHeight;
       var scrollY = window.scrollY;
-      totalPages = Math.max(Math.ceil(totalHeight / viewportHeight), 1);
+      // 세로: ceil + 부동소수점 오차 0.01 미만 버림
+      var rawV = totalHeight / viewportHeight;
+      totalPages = Math.max(
+        (rawV - Math.floor(rawV) < 0.01) ? Math.floor(rawV) : Math.ceil(rawV),
+        1
+      );
+      // 세로: 중간점 공식 — snap 오차 보정
       currentPage = Math.min(
-        Math.floor(scrollY / viewportHeight) + 1,
+        Math.max(1, Math.round((scrollY + viewportHeight / 2) / viewportHeight)),
         totalPages
       );
     } else {
-      // 기존: 수평 pagination
+      // 수평 pagination
       var pageWidth = window.innerWidth;
       if (pageWidth <= 0) return;
       var totalWidth = root.scrollWidth;
       var scrollX = Math.abs(window.scrollX);
-      totalPages = Math.max(Math.round(totalWidth / pageWidth), 1);
+      // 가로: 나머지 1/4 이상이면 +1, 미만이면 버림
+      var rawH = totalWidth / pageWidth;
+      var baseH = Math.floor(rawH);
+      var remainderH = rawH - baseH;
+      totalPages = Math.max(remainderH >= 0.25 ? baseH + 1 : baseH, 1);
       currentPage = Math.round(scrollX / pageWidth) + 1;
     }
 

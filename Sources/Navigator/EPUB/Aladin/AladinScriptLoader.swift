@@ -62,7 +62,14 @@ public enum AladinScriptLoader {
             if (pw <= 0) pw = document.documentElement.clientWidth;
             sw = root.scrollWidth;
         }
-        tp = Math.max(Math.ceil(sw / pw), 1);
+        var raw = sw / pw;
+        if (isVerticalScroll) {
+            tp = (raw - Math.floor(raw) < 0.01) ? Math.floor(raw) : Math.ceil(raw);
+        } else {
+            var base = Math.floor(raw);
+            tp = (raw - base >= 0.25) ? base + 1 : base;
+        }
+        tp = Math.max(tp, 1);
         webkit.messageHandlers.bgPageCalc.postMessage({
             totalPages: tp, scrollWidth: sw, pageWidth: pw
         });
