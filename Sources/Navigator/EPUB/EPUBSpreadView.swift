@@ -25,7 +25,7 @@ protocol EPUBSpreadViewDelegate: AnyObject {
     func spreadView(_ spreadView: EPUBSpreadView, didActivateDecoration id: Decoration.Id, inGroup group: String, frame: CGRect?, point: CGPoint?)
 
     /// Called when the text selection changes.
-    func spreadView(_ spreadView: EPUBSpreadView, selectionDidChange text: Locator.Text?, frame: CGRect)
+    func spreadView(_ spreadView: EPUBSpreadView, selectionDidChange text: Locator.Text?, frame: CGRect, cssSelector: String?)
 
     /// Called when the pages visible in the spread changed.
     func spreadViewPagesDidChange(_ spreadView: EPUBSpreadView)
@@ -335,7 +335,7 @@ class EPUBSpreadView: UIView, Loggable, PageView {
     private func selectionDidChange(_ body: Any) {
         if body is NSNull {
             focusedResource = nil
-            delegate?.spreadView(self, selectionDidChange: nil, frame: .zero)
+            delegate?.spreadView(self, selectionDidChange: nil, frame: .zero, cssSelector: nil)
             return
         }
 
@@ -347,14 +347,16 @@ class EPUBSpreadView: UIView, Loggable, PageView {
             var frame = CGRect(json: selection["rect"])
         else {
             focusedResource = nil
-            delegate?.spreadView(self, selectionDidChange: nil, frame: .zero)
+            delegate?.spreadView(self, selectionDidChange: nil, frame: .zero, cssSelector: nil)
             log(.warning, "Invalid body for selectionDidChange: \(body)")
             return
         }
 
+        let cssSelector = selection["cssSelector"] as? String
+
         focusedResource = viewModel.readingOrder.firstIndexWithHREF(href)
         frame.origin = convertPointToNavigatorSpace(frame.origin)
-        delegate?.spreadView(self, selectionDidChange: text, frame: frame)
+        delegate?.spreadView(self, selectionDidChange: text, frame: frame, cssSelector: cssSelector)
     }
 
     /// Update webview style to userSettings.

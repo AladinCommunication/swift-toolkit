@@ -1258,7 +1258,7 @@ extension EPUBNavigatorViewController: EPUBSpreadViewDelegate {
         }
     }
 
-    func spreadView(_ spreadView: EPUBSpreadView, selectionDidChange text: Locator.Text?, frame: CGRect) {
+    func spreadView(_ spreadView: EPUBSpreadView, selectionDidChange text: Locator.Text?, frame: CGRect, cssSelector: String?) {
         guard
             let locator = currentLocation,
             let text = text
@@ -1267,7 +1267,14 @@ extension EPUBNavigatorViewController: EPUBSpreadViewDelegate {
             return
         }
         viewModel.editingActions.selection = Selection(
-            locator: locator.copy(text: { $0 = text }),
+            locator: locator.copy(
+                locations: {
+                    if let cssSelector {
+                        $0.otherLocations["cssSelector"] = cssSelector
+                    }
+                },
+                text: { $0 = text }
+            ),
             frame: frame
         )
     }

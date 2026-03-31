@@ -7,6 +7,7 @@
 import { log as logNative, logError } from "./utils";
 import { toNativeRect } from "./rect";
 import { TextRange } from "./vendor/hypothesis/anchoring/text-range";
+import { getCssSelector } from "css-selector-generator";
 
 // Polyfill for iOS 12
 import matchAll from "string.prototype.matchall";
@@ -27,7 +28,28 @@ export function getCurrentSelection() {
     return null;
   }
   const rect = getSelectionRect();
-  return { href, text, rect };
+  const cssSelector = getSelectionCssSelector();
+  const result = { href, text, rect };
+  if (cssSelector) {
+    result.cssSelector = cssSelector;
+  }
+  return result;
+}
+
+function getSelectionCssSelector() {
+  try {
+    const sel = window.getSelection();
+    if (!sel || !sel.anchorNode) return null;
+    // anchorNode가 텍스트 노드이면 부모 element 사용
+    const element = sel.anchorNode.nodeType === Node.ELEMENT_NODE
+      ? sel.anchorNode
+      : sel.anchorNode.parentElement;
+    if (!element) return null;
+    return getCssSelector(element);
+  } catch (e) {
+    logError(e);
+    return null;
+  }
 }
 
 function getSelectionRect() {

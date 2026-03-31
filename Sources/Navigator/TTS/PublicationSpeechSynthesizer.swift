@@ -184,11 +184,15 @@ public class PublicationSpeechSynthesizer: Loggable {
         AudioSession.shared.start(with: audioSessionUser, isPlaying: false)
 
         currentTask?.cancel()
+        startHighlightText = startLocator?.text.highlight
         publicationIterator = publication.content(from: startLocator)?.iterator()
         currentTask = Task {
             await playNextUtterance(.forward)
         }
     }
+
+    /// The highlighted text from the start locator, used to skip to the matching utterance.
+    private var startHighlightText: String?
 
     /// Stops the synthesizer.
     ///
@@ -349,14 +353,26 @@ public class PublicationSpeechSynthesizer: Loggable {
                     .flatMap { utterances(for: $0) }
             }
 
+            var startIdx: Int = {
+                switch direction {
+                case .forward: return 0
+                case .backward: return nextUtterances.count - 1
+                }
+            }()
+
+            // ALADIN: Skip to the utterance matching the start highlight text.
+            if let highlight = startHighlightText, direction == .forward {
+                startHighlightText = nil
+                if let matchIdx = nextUtterances.firstIndex(where: { utterance in
+                    highlight.contains(utterance.text) || utterance.text.contains(highlight)
+                }) {
+                    startIdx = matchIdx
+                }
+            }
+
             utterances = CursorList(
                 list: nextUtterances,
-                startIndex: {
-                    switch direction {
-                    case .forward: return 0
-                    case .backward: return nextUtterances.count - 1
-                    }
-                }()
+                startIndex: startIdx
             )
 
             return true
